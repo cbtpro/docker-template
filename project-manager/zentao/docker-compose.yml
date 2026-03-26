@@ -1,0 +1,36 @@
+services:
+  zentao:
+    image: hub.zentao.net/app/zentao:latest
+    container_name: zentao
+    restart: always
+    ports:
+      - "28080:80"
+    environment:
+      - MYSQL_INTERNAL=true  # 内置MySQL（测试/小团队）
+      # 如需外部MySQL，注释上面，启用下面：
+      # - ZT_MYSQL_HOST=mysql
+      # - ZT_MYSQL_PORT=3306
+      # - ZT_MYSQL_USER=root
+      # - ZT_MYSQL_PASSWORD=zentao123
+      # - ZT_MYSQL_DB=zentao
+    volumes:
+      - ${DOCKER_FILE_PATH}/zentao_data:/data  # 持久化数据、附件、配置
+    networks:
+      - zentao-net
+
+  # 外部MySQL（可选，生产推荐）
+  # mysql:
+  #   image: mysql:5.7
+  #   container_name: zentao-mysql
+  #   restart: always
+  #   environment:
+  #     - MYSQL_ROOT_PASSWORD=zentao123
+  #     - MYSQL_DATABASE=zentao
+  #   volumes:
+  #     - ./mysql_data:/var/lib/mysql
+  #   networks:
+  #     - zentao-net
+
+networks:
+  zentao-net:
+    driver: bridge

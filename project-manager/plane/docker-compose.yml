@@ -1,0 +1,44 @@
+services:
+  plane:
+    image: makeplane/plane:latest
+    container_name: plane
+    restart: always
+    ports:
+      - "28082:80"
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8082/api
+      - DATABASE_URL=postgresql://plane:plane@postgres:5432/plane?sslmode=disable
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./plane_uploads:/app/uploads
+    networks:
+      - plane-net
+
+  postgres:
+    image: postgres:15
+    container_name: plane-postgres
+    restart: always
+    environment:
+      - POSTGRES_USER=plane
+      - POSTGRES_PASSWORD=plane
+      - POSTGRES_DB=plane
+    volumes:
+      - ${DOCKER_FILE_PATH}/plane_pgdata:/var/lib/postgresql/data
+    networks:
+      - plane-net
+
+  redis:
+    image: redis:7
+    container_name: plane-redis
+    restart: always
+    volumes:
+      - ./plane_redis:/data
+    networks:
+      - plane-net
+
+networks:
+  plane-net:
+    driver: bridge
