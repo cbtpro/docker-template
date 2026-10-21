@@ -1,0 +1,11 @@
+services:
+  one-api:
+    image: justsong/one-api
+    container_name: one-api
+    volumes:
+      - ./data:/data
+    ports:
+      - "3000:3000"
+    privileged: true
+    environment:
+      TZ: Asia/Shanghai
