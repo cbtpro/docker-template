@@ -1,0 +1,12 @@
+# 启动：docker compose --env-file ../../.env.unix up -d
+services:
+  one-api:
+    image: justsong/one-api
+    container_name: one-api
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/one-api/data:/data
+    ports:
+      - "3000:3000"
+    privileged: true
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}

@@ -1,0 +1,78 @@
+# 启动：docker compose --env-file ../../.env.unix up -d
+# x-image-default: &mysql-image registry.cn-hangzhou.aliyuncs.com/useful-person/mysql:8.0
+x-image-default: &mysql-image mysql:8.0
+
+services:
+  # 主库
+  mysql-master:
+    image: *mysql-image
+    container_name: mysql-master
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: user_db
+      MYSQL_USER: myuser
+      MYSQL_PASSWORD: secret
+      MYSQL_REPLICATION_USER: replica
+      MYSQL_REPLICATION_PASSWORD: replica_pass
+    volumes:
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/mysql-master:/var/lib/mysql"
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/config/mysql-master/my.cnf:/etc/mysql/my.cnf"
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/config/mysql-master/init-primary.sql:/docker-entrypoint-initdb.d/init.sql"
+    networks:
+      - mysql-cluster
+    ports:
+      - "3307:3306"
+    restart: always
+    command: bash -c "chmod 644 /etc/mysql/my.cnf && docker-entrypoint.sh mysqld"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # 从库1
+  mysql-slave1:
+    image: *mysql-image
+    container_name: mysql-slave1
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+    volumes:
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/mysql-slave1:/var/lib/mysql"
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/config/mysql-slave1/my.cnf:/etc/mysql/my.cnf"
+      # - ./mysql-slave1/reset.sql:/docker-entrypoint-initdb.d/init.sql
+      # - ./init-slave.sh:/docker-entrypoint-initdb.d/init-slave.sh
+    networks:
+      - mysql-cluster
+    ports:
+      - "3308:3306"
+    restart: always
+    command: bash -c "chmod 644 /etc/mysql/my.cnf && docker-entrypoint.sh mysqld"
+
+  # 从库2
+  mysql-slave2:
+    image: *mysql-image
+    container_name: mysql-slave2
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+    volumes:
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/mysql-slave2:/var/lib/mysql"
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/mysql/config/mysql-slave2/my.cnf:/etc/mysql/my.cnf"
+      # - ./mysql-slave2/reset.sql:/docker-entrypoint-initdb.d/init.sql
+      # - ./init-slave.sh:/docker-entrypoint-initdb.d/init-slave.sh
+    networks:
+      - mysql-cluster
+    ports:
+      - "3309:3306"
+    restart: always
+    command: bash -c "chmod 644 /etc/mysql/my.cnf && docker-entrypoint.sh mysqld"
+
+networks:
+  mysql-cluster:
+    driver: bridge

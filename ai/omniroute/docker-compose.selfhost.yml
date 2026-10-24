@@ -1,0 +1,59 @@
+# 启动：docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml up -d
+# 变量统一写在仓库根目录 .env.unix / .env.win，不再使用本目录 .env
+services:
+  # OmniRoute 的速率限制/缓存后端；不向宿主机发布端口
+  redis:
+    image: docker.io/library/redis:8.6.5-alpine
+    container_name: omniroute-redis
+    restart: unless-stopped
+    volumes:
+      - omniroute-redis-data:/data
+    command: redis-server --save 60 1 --loglevel warning
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  omniroute:
+    image: diegosouzapw/omniroute:${OMNIROUTE_VERSION:-latest}
+    container_name: omniroute
+    restart: unless-stopped
+    # SQLite WAL 需要时间 checkpoint
+    stop_grace_period: 40s
+    environment:
+      - DATA_DIR=/app/data
+      - REDIS_URL=redis://redis:6379
+      - TZ=${TZ:-Asia/Shanghai}
+      - INITIAL_PASSWORD=${OMNIROUTE_INITIAL_PASSWORD:-}
+      - OMNIROUTE_MEMORY_MB=${OMNIROUTE_MEMORY_MB:-2048}
+      - REQUIRE_API_KEY=${REQUIRE_API_KEY:-true}
+      - AUTH_COOKIE_SECURE=${AUTH_COOKIE_SECURE:-false}
+      - OMNIROUTE_WS_BRIDGE_SECRET=${OMNIROUTE_WS_BRIDGE_SECRET:-}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - API_KEY_SECRET=${API_KEY_SECRET:-}
+      - STORAGE_ENCRYPTION_KEY=${STORAGE_ENCRYPTION_KEY:-}
+      - STORAGE_ENCRYPTION_KEY_VERSION=${STORAGE_ENCRYPTION_KEY_VERSION:-v1}
+    ports:
+      # 默认只监听回环地址；对外暴露前先开启 REQUIRE_API_KEY 或加反向代理
+      - "${APP_BIND_HOST:-127.0.0.1}:${DASHBOARD_PORT:-20128}:${DASHBOARD_PORT:-20128}"
+      - "${APP_BIND_HOST:-127.0.0.1}:${API_PORT:-20129}:${API_PORT:-20129}"
+      - "${APP_BIND_HOST:-127.0.0.1}:${LIVE_WS_PORT:-20132}:${LIVE_WS_PORT:-20132}"
+    volumes:
+      # 沿用单容器模板的 omniroute-data，已有数据无需迁移
+      - omniroute-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.mjs"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  omniroute-data:
+    name: omniroute-data
+  omniroute-redis-data:
+    name: omniroute-redis-data

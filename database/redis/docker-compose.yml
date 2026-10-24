@@ -1,0 +1,167 @@
+# 启动：docker compose --env-file ../../.env.unix up -d
+# REDIS_PASSWORD 从根目录 .env.unix 读取；未设置时保留本地默认值
+services:
+  redis-node-1:
+    image: redis:7.2-alpine
+    container_name: redis-node-1
+    restart: always
+    ports:
+      - "7001:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-1:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  redis-node-2:
+    image: redis:7.2-alpine
+    container_name: redis-node-2
+    restart: always
+    ports:
+      - "7002:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-2:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  redis-node-3:
+    image: redis:7.2-alpine
+    container_name: redis-node-3
+    restart: always
+    ports:
+      - "7003:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-3:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  redis-node-4:
+    image: redis:7.2-alpine
+    container_name: redis-node-4
+    restart: always
+    ports:
+      - "7004:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-4:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  redis-node-5:
+    image: redis:7.2-alpine
+    container_name: redis-node-5
+    restart: always
+    ports:
+      - "7005:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-5:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  redis-node-6:
+    image: redis:7.2-alpine
+    container_name: redis-node-6
+    restart: always
+    ports:
+      - "7006:6379"
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/cluster-data/node-6:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/redis/redis-cluster.conf:/usr/local/etc/redis/redis.conf
+    command: 
+      - redis-server 
+      - /usr/local/etc/redis/redis.conf
+      - --cluster-enabled yes
+      - --cluster-config-file nodes.conf
+      - --cluster-node-timeout 5000
+      - --requirepass $${REDIS_PASSWORD}
+      - --masterauth $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+  # 集群初始化容器（执行后自动退出）
+  cluster-init:
+    image: redis:7.2-alpine
+    depends_on:
+      - redis-node-1
+      - redis-node-2
+      - redis-node-3
+      - redis-node-4
+      - redis-node-5
+      - redis-node-6
+    command:
+      - sh
+      - -c
+      - |
+        sleep 10
+        echo "yes" | redis-cli --cluster create 
+          redis-node-1:6379 
+          redis-node-2:6379 
+          redis-node-3:6379 
+          redis-node-4:6379 
+          redis-node-5:6379 
+          redis-node-6:6379 
+          --cluster-replicas 1 
+          -a $${REDIS_PASSWORD}
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-your_strong_password_here}
+    networks:
+      - redis-cluster-net
+
+networks:
+  redis-cluster-net:
+    driver: bridge

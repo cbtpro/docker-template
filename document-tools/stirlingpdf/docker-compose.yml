@@ -1,0 +1,16 @@
+# 启动：docker compose --env-file ../../.env.unix up -d
+version: '3.3'
+services:
+  stirling-pdf:
+    image: docker.stirlingpdf.com/stirlingtools/stirling-pdf:latest
+    ports:
+      - '${STIRLING_PDF_PORT:-9998}:8080'
+    volumes:
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/stirlingpdf/StirlingPDF/trainingData:/usr/share/tessdata # Required for extra OCR languages
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/stirlingpdf/StirlingPDF/extraConfigs:/configs
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/stirlingpdf/StirlingPDF/customFiles:/customFiles/
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/stirlingpdf/StirlingPDF/logs:/logs/
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/stirlingpdf/StirlingPDF/pipeline:/pipeline/
+    environment:
+      - DISABLE_ADDITIONAL_FEATURES=false
+      - LANGS=en_GB

@@ -1,3 +1,7 @@
 **/*.log
 .history
 .DS_Store
+ai/omniroute/.env
+ai/omniroute/data/
+
+.workbuddy/
