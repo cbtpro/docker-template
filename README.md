@@ -27,11 +27,28 @@
 - `.env.win`：Windows
 - `.env.template`：模板，第一次使用时复制成 `.env.unix` / `.env.win` 再修改
 
+推荐用脚本生成，它会同时填上随机密钥：
+
+```bash
+./scripts/generate-env.sh            # Linux / macOS，生成 .env.unix
+./scripts/generate-env.sh win        # Windows，生成 .env.win
+```
+
+脚本做的事：复制 `.env.template`、把 `DOCKER_FILE_PATH` 设成默认目录、为 OmniRoute 和 Redis 生成随机密钥，最后把 Plane 和 OpenProject 需要的密钥打印出来（这两处在 compose 文件里，需要手工填）。已存在目标文件时不会覆盖，需要重新生成密钥就加 `--force`。
+
+也可以手工复制，但密钥要自己填：
+
 ```bash
 # 首次使用才复制，避免覆盖已经配置好的文件
 test -f .env.unix || cp .env.template .env.unix
 # 至少修改 DOCKER_FILE_PATH；OmniRoute 单容器模板还要填 OMNIROUTE_INITIAL_PASSWORD
 ```
+
+### 哪些文件不进 Git
+
+`.env.unix` / `.env.win` 和各模块的 `.env.local`、`.env.window` 都包含密钥或本机路径，已在 `.gitignore` 中排除；`**/data/`、`*.db` 这类运行时数据同样不提交。仓库里只保留 `.env.template` 作为样板。换机器时从模板重新生成，不要复制别人已经填好密钥的文件。
+
+如果已经把密钥提交进了历史，需要连同 Git 历史一起清理密钥本身（改掉密钥比删记录更实际）：重新生成密钥并重启容器，历史里的旧密钥就失效了。
 
 进入任意模块目录后，Compose 命令都必须带 `--env-file`：
 
