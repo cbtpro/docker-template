@@ -1,4 +1,4 @@
-# 启动：docker compose --env-file ../../.env.unix up -d --build
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d --build
 services:
   docker-osx:
     build: .

@@ -19,16 +19,16 @@
 cd project-management/zentao
 
 # Linux / macOS
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Windows
-docker compose --env-file ../../.env.win up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
-`DOCKER_FILE_PATH` 在根目录的 [`.env.unix`](../../.env.unix) / [`.env.win`](../../.env.win) 中定义。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
+`DOCKER_FILE_PATH` 在 `~/.docker-template/.env` 中定义。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
 
 首次启动会初始化 `/data` 下的文件，通常需要 1～3 分钟，可执行 `docker compose logs -f zentao` 观察。
 
@@ -103,19 +103,19 @@ Compose 中已经写好了被注释的 `mysql` 服务和 `ZT_MYSQL_*` 变量，�
 
 ```bash
 cd project-management/zentao
-source ../../.env.unix
+source "$HOME/.docker-template/.env"
 
-docker compose --env-file ../../.env.unix stop zentao
+docker compose --env-file "$HOME/.docker-template/.env" stop zentao
 tar czf "zentao-$(date +%F).tar.gz" \
   -C "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}" \
   zentao_data
-docker compose --env-file ../../.env.unix start zentao
+docker compose --env-file "$HOME/.docker-template/.env" start zentao
 ```
 
 使用外部 MySQL 时，除上面的 `/data` 外还要单独导出数据库：
 
 ```bash
-docker compose --env-file ../../.env.unix exec mysql \
+docker compose --env-file "$HOME/.docker-template/.env" exec mysql \
   mysqldump -uroot -p zentao > "zentao-db-$(date +%F).sql"
 ```
 
@@ -132,8 +132,8 @@ image: hub.zentao.net/app/zentao:22.7
 升级步骤：
 
 1. 先按上一节备份数据（以及外部数据库）。
-2. 修改 tag 或直接 `docker compose --env-file ../../.env.unix pull`。
-3. `docker compose --env-file ../../.env.unix up -d`。
+2. 修改 tag 或直接 `docker compose --env-file "$HOME/.docker-template/.env" pull`。
+3. `docker compose --env-file "$HOME/.docker-template/.env" up -d`。
 4. 按页面提示完成升级流程；升级期间不要中断容器。
 
 跨多个大版本升级时，请按禅道官方升级文档逐版本进行，不要直接跳版。
@@ -141,10 +141,10 @@ image: hub.zentao.net/app/zentao:22.7
 ## 常用运维
 
 ```bash
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f --tail=200 zentao
-docker compose --env-file ../../.env.unix restart zentao
-docker compose --env-file ../../.env.unix down   # 只删除容器和网络，不删除宿主机数据目录
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f --tail=200 zentao
+docker compose --env-file "$HOME/.docker-template/.env" restart zentao
+docker compose --env-file "$HOME/.docker-template/.env" down   # 只删除容器和网络，不删除宿主机数据目录
 ```
 
 ## 注意事项

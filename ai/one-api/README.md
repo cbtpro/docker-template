@@ -18,25 +18,25 @@
 cd ai/one-api
 
 # Docker
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 查看状态和日志
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f
 
 # 停止（保留数据）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
-Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录 `.env.unix` 中设置该变量时会直接报错，避免把数据写到根目录。首次启动会拉取镜像；`DOCKER_FILE_PATH` 指向的父目录必须存在且可写，`"$DOCKER_FILE_PATH/one-api/data"` 会由 Docker 自动创建。升级镜像：
+Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在 `~/.docker-template/.env` 中设置该变量时会直接报错，避免把数据写到根目录。首次启动会拉取镜像；`DOCKER_FILE_PATH` 指向的父目录必须存在且可写，`"$DOCKER_FILE_PATH/one-api/data"` 会由 Docker 自动创建。升级镜像：
 
 ```bash
 cd ai/one-api
-docker compose --env-file ../../.env.unix pull
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" pull
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 ## 首次使用
@@ -52,10 +52,10 @@ docker compose --env-file ../../.env.unix up -d
 
 ```bash
 cd ai/one-api
-source ../../.env.unix
-docker compose --env-file ../../.env.unix down
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" down
 tar czf "one-api-$(date +%F).tar.gz" -C "$DOCKER_FILE_PATH/one-api" data
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 恢复时先 `down`，把 `data` 解压回 `$DOCKER_FILE_PATH/one-api/`，再 `up -d`。

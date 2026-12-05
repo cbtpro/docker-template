@@ -8,43 +8,43 @@ Stirling-PDF 在线 PDF 工具箱，支持合并、拆分、转换、OCR、签�
 | --- | --- |
 | Compose 文件 | [`docker-compose.yml`](./docker-compose.yml) |
 | 镜像 | `docker.stirlingpdf.com/stirlingtools/stirling-pdf:latest` |
-| 环境变量 | 根目录 [`.env.unix`](../../.env.unix) / [`.env.win`](../../.env.win)；不再使用本目录 `.env.window` |
+| 环境变量 | `~/.docker-template/.env`；不再使用本目录 `.env.window` |
 | 宿主机端口 | `${STIRLING_PDF_PORT}` → 容器 `8080` |
 | 数据目录 | `${DOCKER_FILE_PATH}/stirlingpdf/StirlingPDF/` 下的 `trainingData`、`extraConfigs`、`customFiles`、`logs`、`pipeline` |
 
-端口在根目录 `.env.unix` 中定义；宿主机数据根目录同样来自根 `.env.unix` 的 `DOCKER_FILE_PATH`。
+端口在 `~/.docker-template/.env` 中定义；宿主机数据根目录同样来自`~/.docker-template/.env` 的 `DOCKER_FILE_PATH`。
 
 ## 启动
 
 ```bash
 cd document-tools/stirlingpdf
 
-# 首次启动前建好数据目录（$DOCKER_FILE_PATH 来自根 .env.unix）
-source ../../.env.unix
+# 首次启动前建好数据目录（$DOCKER_FILE_PATH 来自全局配置）
+source "$HOME/.docker-template/.env"
 mkdir -p "$DOCKER_FILE_PATH/stirlingpdf/StirlingPDF"
 
 # Docker（Compose v2）
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 查看状态和日志
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f stirling-pdf
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f stirling-pdf
 
 # 停止（保留宿主机数据目录）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
-Compose 里的数据路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录 `.env.unix` 中设置该变量时会直接报错。启动后访问 `http://localhost:${STIRLING_PDF_PORT}`（端口来自根 `.env.unix`，不填时默认 `9998`）。
+Compose 里的数据路径使用了 `${DOCKER_FILE_PATH:?…}`，未在 `~/.docker-template/.env` 中设置该变量时会直接报错。启动后访问 `http://localhost:${STIRLING_PDF_PORT}`（端口来自`~/.docker-template/.env`，不填时默认 `9998`）。
 
 ## 配置
 
 - `STIRLING_PDF_PORT`：宿主机端口，冲突时修改。
 - `DOCKER_FILE_PATH`：宿主机数据根目录；其下的 `stirlingpdf/StirlingPDF/*` 子目录由容器使用，首次启动会自动创建。
 - 需要额外 OCR 语言包时，把训练数据放到 `trainingData` 目录；需要自定义配置时放到 `extraConfigs`。
-- 修改根目录 `.env.unix` 后重新执行 `up -d`。
+- 修改`~/.docker-template/.env` 后重新执行 `up -d`。
 
 ## 数据与备份
 
@@ -52,13 +52,13 @@ Compose 里的数据路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录
 
 ```bash
 cd document-tools/stirlingpdf
-source ../../.env.unix
-docker compose --env-file ../../.env.unix down
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" down
 tar czf "stirlingpdf-$(date +%F).tar.gz" -C "$DOCKER_FILE_PATH/stirlingpdf" StirlingPDF
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
-如果用的是 Windows，把命令中的 `.env.unix` 换成 `.env.win`。
+Windows PowerShell 使用同样的全局配置路径。
 
 ## 注意事项
 

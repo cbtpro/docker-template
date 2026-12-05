@@ -1,85 +1,75 @@
 #!/usr/bin/env bash
-#
-# 从 .env.template 生成本地环境文件，并自动填充随机密钥。
-#
-# 用法（在仓库根目录执行）：
-#   ./scripts/generate-env.sh              # 生成 .env.unix（Linux / macOS）
-#   ./scripts/generate-env.sh win          # 生成 .env.win（Windows）
-#   ./scripts/generate-env.sh unix --force # 已存在时覆盖
-#
-# 生成的文件包含密钥，已在 .gitignore 中排除，不要提交到 Git。
-# 需要重新生成密钥时：先备份旧文件，再带 --force 执行，然后重启对应容器。
-
+# 初始化或补齐 ~/.docker-template/.env，保留已有变量。
 set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-TEMPLATE="$REPO_ROOT/.env.template"
-SCRIPT_NAME=$(basename "${BASH_SOURCE[0]}")
-
+TARGET="$HOME/.docker-template/.env"
 PLATFORM="${1:-unix}"
-FORCE=0
-[ "${2:-}" = "--force" ] && FORCE=1
-
 case "$PLATFORM" in
-  unix) TARGET="$REPO_ROOT/.env.unix"; DEFAULT_PATH="$HOME/docker/docker_files" ;;
-  win)  TARGET="$REPO_ROOT/.env.win";  DEFAULT_PATH='D:\docker_files' ;;
-  *)
-    echo "用法: $SCRIPT_NAME [unix|win] [--force]" >&2
-    exit 1
-    ;;
+  unix) DEFAULT_PATH="$HOME/docker/docker_files" ;;
+  win) DEFAULT_PATH='D:/docker_files' ;;
+  *) echo "用法: $0 [unix|win]" >&2; exit 1 ;;
 esac
-
-if [ ! -f "$TEMPLATE" ]; then
-  echo "找不到模板文件：$TEMPLATE" >&2
+if [ "$#" -gt 1 ]; then
+  echo "用法: $0 [unix|win]。已有配置只补齐缺失项。" >&2
   exit 1
 fi
+umask 077
+mkdir -p "$(dirname "$TARGET")"
+TMP=$(mktemp "$(dirname "$TARGET")/.env.XXXXXX")
+trap 'rm -f "$TMP"' EXIT
+cp "$REPO_ROOT/.env.template" "$TMP"
 
-if [ -f "$TARGET" ] && [ "$FORCE" -eq 0 ]; then
-  echo "已存在 $(basename "$TARGET")，不覆盖。需要重新生成请执行：" >&2
-  echo "  $SCRIPT_NAME $PLATFORM --force" >&2
-  exit 1
-fi
-
-# 生成随机值：十六进制，避免在 env 文件里出现引号和转义问题
-rand() { openssl rand -hex "$1"; }
-
-# 就地替换模板里的 KEY= 行，保留原有位置和注释
-set_kv() {
-  local file="$1" key="$2" val="$3" tmp
-  tmp=$(mktemp)
-  awk -v k="$key" -v v="$val" '
-    $0 ~ "^" k "=" { print k "=" v; found = 1; next }
+set_value() {
+  local key="$1" value="$2" next
+  next=$(mktemp "$(dirname "$TARGET")/.env.XXXXXX")
+  KEY="$key" VALUE="$value" awk '
+    index($0, ENVIRON["KEY"] "=") == 1 {
+      print ENVIRON["KEY"] "=" ENVIRON["VALUE"]; next
+    }
     { print }
-    END { if (!found) print k "=" v }
-  ' "$file" > "$tmp"
-  mv "$tmp" "$file"
+  ' "$TMP" > "$next"
+  mv "$next" "$TMP"
 }
+set_value DOCKER_FILE_PATH "'$DEFAULT_PATH'"
+for key in OMNIROUTE_INITIAL_PASSWORD OMNIROUTE_WS_BRIDGE_SECRET JWT_SECRET API_KEY_SECRET STORAGE_ENCRYPTION_KEY REDIS_PASSWORD; do
+  set_value "$key" "$(openssl rand -hex 32)"
+done
 
-cp "$TEMPLATE" "$TARGET"
-
-set_kv "$TARGET" DOCKER_FILE_PATH "$DEFAULT_PATH"
-
-# OmniRoute：单容器模板首次启动要设置初始密码
-set_kv "$TARGET" OMNIROUTE_INITIAL_PASSWORD "$(rand 12)"
-# OmniRoute：会话签名与 API Key 加密
-set_kv "$TARGET" OMNIROUTE_WS_BRIDGE_SECRET "$(rand 32)"
-set_kv "$TARGET" JWT_SECRET "$(rand 32)"
-set_kv "$TARGET" API_KEY_SECRET "$(rand 32)"
-# OmniRoute：对象存储加密密钥
-set_kv "$TARGET" STORAGE_ENCRYPTION_KEY "$(rand 32)"
-# Redis 集群：6 个节点共用
-set_kv "$TARGET" REDIS_PASSWORD "$(rand 24)"
-
-echo "已生成 $(basename "$TARGET")"
-echo "  DOCKER_FILE_PATH = $DEFAULT_PATH"
-echo "  密钥已随机生成（OmniRoute、Redis）"
-echo
-echo "还需要手工设置的两处（不在 .env.* 里，直接写在 compose 中）："
-echo "  project-management/plane/docker-compose.yml"
-echo "    SECRET_KEY=$(rand 32)"
-echo "    LIVE_SERVER_SECRET_KEY=$(rand 32)"
-echo "  project-management/open-project/docker-compose.yml"
-echo "    SECRET_KEY_BASE=$(rand 32)"
-echo
-echo "以上值每次执行都不一样。把它们填进 compose 后执行 up -d 重建容器。"
-echo "生成的文件含密钥，不要提交到 Git。"
+# 已有全局文件优先，其次导入当前平台的旧文件。
+SOURCE="$TARGET"
+if [ ! -f "$SOURCE" ]; then
+  SOURCE="$REPO_ROOT/.env.$PLATFORM"
+fi
+if [ -f "$SOURCE" ]; then
+  MERGED=$(mktemp "$(dirname "$TARGET")/.env.XXXXXX")
+  awk '
+    FILENAME == ARGV[1] {
+      print
+      line=$0
+      sub(/^[[:space:]]*(export[[:space:]]+)?/, "", line)
+      if (line ~ /^[A-Za-z_][A-Za-z0-9_]*=/) {
+        sub(/=.*/, "", line); seen[line]=1
+      }
+      next
+    }
+    FNR == 1 { print "\n# 从仓库配置样板补充的缺失项" }
+    /^[A-Za-z_][A-Za-z0-9_]*=/ {
+      key=$0; sub(/=.*/, "", key)
+      if (!(key in seen)) print
+    }
+  ' "$SOURCE" "$TMP" > "$MERGED"
+  mv "$MERGED" "$TMP"
+fi
+if [ -f "$TARGET" ]; then
+  # 比较配置赋值，缺失项为空时不改写、不生成多余备份。
+  if diff -q <(awk '!/^[[:space:]]*(#|$)/' "$TARGET") \
+             <(awk '!/^[[:space:]]*(#|$)/' "$TMP") >/dev/null; then
+    echo "全局配置已包含全部变量，保留 $TARGET。"
+    exit 0
+  fi
+  cp -p "$TARGET" "$TARGET.backup-$(date +%Y%m%d-%H%M%S)-$$"
+fi
+mv "$TMP" "$TARGET"
+chmod 600 "$TARGET"
+echo "已初始化或补齐 $TARGET，已有配置值已保留。"

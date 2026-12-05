@@ -12,24 +12,24 @@
 
 ## 通用启动方式
 
-所有项目都依赖根目录 `.env.unix` / `.env.win` 中的 `DOCKER_FILE_PATH`，用于把数据放到宿主机的大容量目录。先确认这个路径存在且当前用户可写；不需要手动 `export`，Compose 会用 `--env-file` 读取。
+所有项目都依赖 `~/.docker-template/.env` 中的 `DOCKER_FILE_PATH`，用于把数据放到宿主机的大容量目录。先确认这个路径存在且当前用户可写；不需要手动 `export`，Compose 会用 `--env-file` 读取。
 
 然后启动：
 
 ```bash
 # Linux / macOS
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Windows
-docker compose --env-file ../../.env.win up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 **必须带 `--env-file`**。Compose 已使用 `${DOCKER_FILE_PATH:?…}`，缺少变量时会直接报错，不会把数据写到根目录。
 
-换机器时，按 [`.env.template`](../.env.template) 修改 `.env.unix` / `.env.win`。
+换机器时，运行根目录的 `scripts/generate-env.sh` 初始化全局配置。
 
 ## 前置条件
 

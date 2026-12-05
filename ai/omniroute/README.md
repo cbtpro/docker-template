@@ -6,21 +6,20 @@ OmniRoute 是一个统一 AI 代理 / LLM 网关：对外提供 OpenAI 兼容的
   - 镜像：`diegosouzapw/omniroute:latest`，当前容器内版本 `3.8.50`
   - Dashboard：`http://127.0.0.1:20128`（根路径会跳转到 `/dashboard`）
   - API：`http://127.0.0.1:20128/v1`
-  - 数据：命名卷 `omniroute-data` 挂载到容器 `/app/data`
+  - 数据：`${DOCKER_FILE_PATH}/omniroute/data` 挂载到容器 `/app/data`
   - 重启策略：`unless-stopped`；停止宽限期：40 秒
 - **官方自托管模板**（`docker-compose.selfhost.yml`）：对应上游 v3.8.51+ 的 self-host 编排，增加 Redis、API/WS 分离端口，适合新部署和需要多客户端并发的场景。
 
-两种模板复用同一个 `omniroute-data` 数据卷，**二选一启动**，不能同时运行（`container_name` 都是 `omniroute`）。
+两种模板复用同一个 `${DOCKER_FILE_PATH}/omniroute/data` 目录，**二选一启动**，不能同时运行（`container_name` 都是 `omniroute`）。
 
 ## 环境变量
 
-两套模板都只从仓库根目录读取环境文件：
+两套模板都只从用户目录读取全局环境文件：
 
-- Linux / macOS：`.env.unix`
-- Windows：`.env.win`
+- macOS / Linux / Windows：`~/.docker-template/.env`
 - 模板参考：根目录 [`.env.template`](../../.env.template)
 
-本目录不再使用 `.env`，也不再保留模块级 env 示例。在 `ai/omniroute` 下启动时必须带 `--env-file ../../.env.unix`（Windows 用 `../../.env.win`）。
+本目录不再使用 `.env`，也不再保留模块级 env 示例。在 `ai/omniroute` 下启动时必须带 `--env-file "$HOME/.docker-template/.env"`。
 
 ## 文件说明
 
@@ -34,7 +33,7 @@ OmniRoute 是一个统一 AI 代理 / LLM 网关：对外提供 OpenAI 兼容的
 
 ## 快速启动（单容器模板）
 
-先在根目录 `.env.unix` 中设置：
+先在 `~/.docker-template/.env` 中设置：
 
 ```dotenv
 OMNIROUTE_INITIAL_PASSWORD=你的首次登录密码
@@ -50,14 +49,14 @@ OMNIROUTE_MEMORY_MB=2048
 cd ai/omniroute
 
 # Docker
-docker compose --env-file ../../.env.unix up -d
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f omniroute
+docker compose --env-file "$HOME/.docker-template/.env" up -d
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f omniroute
 
 # Podman
-podman compose --env-file ../../.env.unix up -d
-podman compose --env-file ../../.env.unix ps
-podman compose --env-file ../../.env.unix logs -f omniroute
+podman compose --env-file "$HOME/.docker-template/.env" up -d
+podman compose --env-file "$HOME/.docker-template/.env" ps
+podman compose --env-file "$HOME/.docker-template/.env" logs -f omniroute
 ```
 
 启动后访问：
@@ -66,7 +65,7 @@ podman compose --env-file ../../.env.unix logs -f omniroute
 - 健康检查：<http://127.0.0.1:20128/healthz>，正常返回 `ok`
 - OpenAI 兼容接口：`http://127.0.0.1:20128/v1`
 
-首次登录使用根 `.env.unix` 中的 `OMNIROUTE_INITIAL_PASSWORD`。登录后到 **Settings → Security** 修改密码；之后改 `.env.unix` 不会覆盖已保存的密码。如果密码包含 `$`，在 `.env.unix` 中用单引号包裹，例如 `OMNIROUTE_INITIAL_PASSWORD='my$pass'`，避免被 Compose 当作变量插值。
+首次登录使用 `~/.docker-template/.env` 中的 `OMNIROUTE_INITIAL_PASSWORD`。登录后到 **Settings → Security** 修改密码；之后改 `~/.docker-template/.env` 不会覆盖已保存的密码。如果密码包含 `$`，在 `~/.docker-template/.env` 中用单引号包裹，例如 `OMNIROUTE_INITIAL_PASSWORD='my$pass'`，避免被 Compose 当作变量插值。
 
 API Key 在 Dashboard 的 **Endpoints** 页面创建，然后配置到 Claude Code、Cursor、Cline 等客户端。
 
@@ -74,12 +73,12 @@ API Key 在 Dashboard 的 **Endpoints** 页面创建，然后配置到 Claude Co
 
 上游从 v3.8.51 起提供 `docker-compose.selfhost.yml`，由 OmniRoute + Redis 两个服务组成。本目录版本做了两点适配，方便与现有数据衔接：
 
-- 继续使用命名卷 `omniroute-data`，而不是上游默认的 `./data`，已有容器数据不需要迁移。
-- Redis 使用独立命名卷 `omniroute-redis-data`，并且不向宿主机发布端口；限流、用量、缓存和 WebSocket ticket 都留在容器网络内。
+- 数据挂载到 `${DOCKER_FILE_PATH}/omniroute/data`，已有命名卷部署需先迁移。
+- Redis 使用独立目录 `${DOCKER_FILE_PATH}/omniroute/redis`，并且不向宿主机发布端口；限流、用量、缓存和 WebSocket ticket 都留在容器网络内。
 
 ### 启动
 
-在根目录 `.env.unix` 中确认/设置：
+在 `~/.docker-template/.env` 中确认/设置：
 
 ```dotenv
 REQUIRE_API_KEY=true
@@ -99,15 +98,15 @@ AUTH_COOKIE_SECURE=false
 
 ```bash
 cd ai/omniroute
-docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml up -d
-docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml ps
-docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml logs -f omniroute
+docker compose --env-file "$HOME/.docker-template/.env" -f docker-compose.selfhost.yml up -d
+docker compose --env-file "$HOME/.docker-template/.env" -f docker-compose.selfhost.yml ps
+docker compose --env-file "$HOME/.docker-template/.env" -f docker-compose.selfhost.yml logs -f omniroute
 ```
 
 首次访问 <http://127.0.0.1:20128>：
 
 - 如果 `OMNIROUTE_INITIAL_PASSWORD` 为空，会进入首次设置向导，在页面里创建管理员；
-- 如果已填写，则用它登录。初始化完成后，再改 `.env.unix` 不会覆盖已保存的密码。
+- 如果已填写，则用它登录。初始化完成后，再改 `~/.docker-template/.env` 不会覆盖已保存的密码。
 - `REQUIRE_API_KEY=true` 时，到 **Endpoints** 创建 API Key，再配置客户端。
 
 ### 端口
@@ -126,39 +125,23 @@ docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml logs -f
 cd ai/omniroute
 
 # 先按“数据与备份”备份
-docker compose --env-file ../../.env.unix down          # 只删容器/网络，不删 omniroute-data
-docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml up -d
+docker compose --env-file "$HOME/.docker-template/.env" down          # 保留宿主机数据目录
+docker compose --env-file "$HOME/.docker-template/.env" -f docker-compose.selfhost.yml up -d
 ```
 
-两条命令不能同时运行；`down` 不要加 `-v`。切换后仍然使用原来的 `omniroute-data`，Dashboard 密码、供应商配置和 API Key 都保留。Redis 是新建的空缓存，首次启动会重新建立限流/会话数据。
+两套模板二选一运行，共用 `${DOCKER_FILE_PATH}/omniroute/data`。已有命名卷部署需要先迁移，详见[根目录迁移说明](../../README.md#原有命名卷迁移)。切换前停止原容器，并核对目标目录中的 `storage.sqlite` 和 `server.env`。
 
-### 与上游 selfhost 的差异
+## 与上游 selfhost 的差异
 
-上游模板把数据放在 `./data`，并用 Redis 容器做限流/缓存。本目录为了沿用已有 `omniroute-data`、避免宿主机目录权限问题，改成命名卷；其余镜像、Redis 版本、端口和健康检查与上游一致。若更希望用上游原版 bind mount，可直接使用上游 `docker-compose.selfhost.yml`，但不要和本目录模板混用同一个数据卷。
+本目录统一通过全局配置中的 DOCKER_FILE_PATH 组织应用和 Redis 数据目录。两套模板都使用相同应用目录，切换前应停止原服务。
 
 ## 从现有容器迁移
 
-如果本机已经有 `docker run` 创建的 `omniroute` 容器，模板默认会复用同名的 `omniroute-data` 数据卷，因此不会丢数据，但需要先移除旧容器（**不要删除数据卷**）：
-
-```bash
-# 先备份，见下面“数据与备份”
-docker stop omniroute
-docker rm omniroute
-
-cd ai/omniroute
-# 确认根 .env.unix 中已设置 OMNIROUTE_INITIAL_PASSWORD
-docker compose --env-file ../../.env.unix up -d
-```
-
-注意：
-
-- 模板的 `container_name` 是 `omniroute`，旧容器未移除时 `up` 会报 `name is already in use`。
-- 模板显式把卷命名为 `omniroute-data`，与当前容器一致；Compose 不会自动创建带项目前缀的新卷。
-- 不要执行 `docker compose down -v`，它会删除 `omniroute-data`。
+先停止现有 `omniroute` 容器，记录其挂载信息并备份原数据。按照[根目录迁移步骤](../../README.md#原有命名卷迁移)将实际旧卷复制到 `${DOCKER_FILE_PATH}/omniroute/data`，确认数据库和密钥文件完整、目录可写后，移除旧容器，再用新 Compose 启动。模板使用固定容器名 `omniroute`，旧同名容器需要先移除。
 
 ## 配置项
 
-以下变量都写在仓库根目录 `.env.unix` / `.env.win`：
+以下变量都写在 `~/.docker-template/.env`：
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -199,62 +182,26 @@ Compose 默认不设置 `mem_limit`；需要硬限制时在对应 Compose 文件
 
 ## 数据与备份
 
-数据卷 `omniroute-data` 挂载到 `/app/data`，主要包含：
+应用数据保存在 `${DOCKER_FILE_PATH}/omniroute/data`，包含 `storage.sqlite`、`server.env`、日志和缓存。`server.env` 保存加密密钥，必须与数据库一起备份。自托管模板的 Redis 数据位于 `${DOCKER_FILE_PATH}/omniroute/redis`。
 
-- `storage.sqlite`：主数据库（SQLite WAL 模式）
-- `server.env`：自动生成的 `JWT_SECRET`、`API_KEY_SECRET`、`STORAGE_ENCRYPTION_KEY`
-- `logs/`、`cache/`、`db_backups/` 等运行数据
+首次启动前创建目录。镜像运行用户需要写入权限，在 Linux 上根据镜像实际 UID/GID 设置目录属主。
 
-`server.env` 很重要：丢失后，数据库里已加密的供应商凭据将无法解密。备份时必须一起备份。
+```bash
+source "$HOME/.docker-template/.env"
+mkdir -p "$DOCKER_FILE_PATH/omniroute"/{data,redis}
+```
 
-官方自托管模板另有 Redis 卷 `omniroute-redis-data`，只保存限流、用量、缓存和临时 WebSocket ticket；丢失只会重置这些运行态数据，不影响供应商配置和 API Key。需要保留限流统计时再单独备份。
-
-### 备份
-
-以下命令按单容器模板写；使用官方自托管模板时，把 `docker compose` 换成 `docker compose -f docker-compose.selfhost.yml`，并保留同样的 `--env-file`。
-
-先停止容器，让 SQLite 完成 WAL checkpoint：
+备份前停止服务，等待 SQLite 完成 WAL checkpoint。
 
 ```bash
 cd ai/omniroute
-docker compose --env-file ../../.env.unix stop
-
-docker run --rm \
-  -v omniroute-data:/data \
-  -v "$PWD":/backup \
-  alpine \
-  tar czf /backup/omniroute-data-$(date +%F-%H%M).tgz -C /data .
-
-docker compose --env-file ../../.env.unix start
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" stop
+tar czf "omniroute-$(date +%F-%H%M).tgz" -C "$DOCKER_FILE_PATH" omniroute
+docker compose --env-file "$HOME/.docker-template/.env" start
 ```
 
-### 恢复
-
-**恢复会覆盖当前数据，先确认备份文件可用。**
-
-```bash
-cd ai/omniroute
-docker compose --env-file ../../.env.unix stop
-
-docker run --rm \
-  -v omniroute-data:/data \
-  -v "$PWD":/backup \
-  alpine \
-  sh -c 'find /data -mindepth 1 -maxdepth 1 -exec rm -rf {} +; tar xzf /backup/omniroute-data-YYYY-MM-DD-HHMM.tgz -C /data'
-
-docker compose --env-file ../../.env.unix up -d
-```
-
-### 如果更想用宿主机目录
-
-把 `docker-compose.yml` 中的卷改成 bind mount：
-
-```yaml
-volumes:
-  - ${OMNIROUTE_DATA_PATH:-./data}:/app/data
-```
-
-然后删除文件末尾的顶层 `volumes:`，并在根目录 `.env.unix` 中设置 `OMNIROUTE_DATA_PATH`。Linux 上如果容器用户 `node` 无法写入，需要对宿主机目录执行 `chown`；命名卷方式没有这个问题，通常更省事。
+自托管模板在命令中加 `-f docker-compose.selfhost.yml`。恢复前停止服务并备份当前目录，将归档解压回 `DOCKER_FILE_PATH`，检查属主权限后再启动。
 
 ## 升级
 
@@ -262,23 +209,23 @@ volumes:
 cd ai/omniroute
 
 # 先按上面的方法备份
-docker compose --env-file ../../.env.unix pull
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" pull
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 确认健康状态
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs --tail=50 omniroute
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs --tail=50 omniroute
 ```
 
-`:latest` 会跟随最新的稳定版本。生产环境建议把根 `.env.unix` 中的 `OMNIROUTE_VERSION` 固定为具体版本，升级时再改；需要回滚时改回旧版本并重新 `up -d`，数据卷保持不变。使用官方自托管模板时，把上面的 `docker compose` 命令换成 `docker compose -f docker-compose.selfhost.yml`。
+`:latest` 会跟随最新的稳定版本。生产环境建议把`~/.docker-template/.env` 中的 `OMNIROUTE_VERSION` 固定为具体版本，升级时再改；需要回滚时改回旧版本并重新 `up -d`，数据卷保持不变。使用官方自托管模板时，把上面的 `docker compose` 命令换成 `docker compose -f docker-compose.selfhost.yml`。
 
 ## 安全建议
 
 - 默认只发布到 `127.0.0.1`，不要在公网直接暴露 `20128` / `20129` / `20132`。远程访问请用 Nginx / Caddy / Traefik 做 TLS 反向代理。
-- 单容器模板首次启动前务必修改 `OMNIROUTE_INITIAL_PASSWORD`；官方自托管模板可在首次访问时通过向导设置密码，或提前在 `.env.unix` 中填好。
+- 单容器模板首次启动前务必修改 `OMNIROUTE_INITIAL_PASSWORD`；官方自托管模板可在首次访问时通过向导设置密码，或提前在 `~/.docker-template/.env` 中填好。
 - 生产环境设置 `OMNIROUTE_WS_BRIDGE_SECRET`（可用 `openssl rand -base64 32` 生成）。
 - 如果 API 需要对外提供，开启 `REQUIRE_API_KEY=true`，并为每个客户端单独创建 API Key。
-- 根 `.env.unix` 含密码和密钥，不要提交到 Git；本仓库根目录的 `.gitignore` 已忽略它。
+- `~/.docker-template/.env` 含密码和密钥，不要提交到 Git；文件保存在用户目录。
 - 容器以镜像内的 `node` 用户运行，没有 `privileged`、没有额外 capabilities；保持这个默认配置即可。
 
 ## 与当前运行容器的对照
@@ -288,7 +235,7 @@ docker compose --env-file ../../.env.unix logs --tail=50 omniroute
 | 镜像 | `diegosouzapw/omniroute:latest`（3.8.50） | 同镜像，可用 `OMNIROUTE_VERSION` 固定版本 |
 | 容器名 | `omniroute` | `omniroute` |
 | 端口 | `127.0.0.1:20128 -> 20128/tcp` | 相同，可用 `OMNIROUTE_PORT` 改宿主机端口 |
-| 数据 | `omniroute-data:/app/data` | 相同命名卷 |
+| 数据 | `${DOCKER_FILE_PATH}/omniroute/data:/app/data` | 相同宿主机目录 |
 | 重启策略 | `unless-stopped` | 相同 |
 | 停止宽限期 | 40 秒 | `stop_grace_period: 40s` |
 | 健康检查 | 镜像内置 `node healthcheck.mjs`，探测 `/healthz` | 继承镜像健康检查 |
@@ -317,7 +264,7 @@ docker rm omniroute
 
 **内存不足 / Node 堆 OOM**
 
-调大根 `.env.unix` 中的 `OMNIROUTE_MEMORY_MB`，同时确保容器内存大于该值。只调容器内存、不调堆上限，Node 仍会在默认 1 GB 左右耗尽。
+调大`~/.docker-template/.env` 中的 `OMNIROUTE_MEMORY_MB`，同时确保容器内存大于该值。只调容器内存、不调堆上限，Node 仍会在默认 1 GB 左右耗尽。
 
 **想改数据目录到宿主机**
 

@@ -15,39 +15,39 @@ MySQL 8.0 主从集群：`mysql-master` 为主库，`mysql-slave1`、`mysql-slav
 | 初始化脚本 | [`init-replication.sh`](./init-replication.sh) |
 | 自动修复脚本 | [`auto-fix-replication.sh`](./auto-fix-replication.sh) |
 
-所有数据路径统一以根目录的 `DOCKER_FILE_PATH` 为基准，不再使用 `MYSQL_*_DATA_PATH` 变量。本目录下的 `.env.local`、`.env.unix`、`.env.window` 是历史遗留文件，不再作为启动配置；统一使用根目录 `.env.unix` / `.env.win`。
+所有数据路径统一以全局配置中的 `DOCKER_FILE_PATH` 为基准，不再使用 `MYSQL_*_DATA_PATH` 变量。模块内旧环境文件不再作为启动配置，统一使用 `~/.docker-template/.env`。
 
 ## 启动
 
 ```bash
 cd database/mysql
-source ../../.env.unix   # 仅供下面的 mkdir/cp 使用
+source "$HOME/.docker-template/.env"   # 仅供下面的 mkdir/cp 使用
 
 # 首次启动前：创建数据/配置目录，并把仓库里的配置复制到数据目录
 mkdir -p "$DOCKER_FILE_PATH/mysql"/{mysql-master,mysql-slave1,mysql-slave2}
 mkdir -p "$DOCKER_FILE_PATH/mysql/config"/{mysql-master,mysql-slave1,mysql-slave2}
-cp mysql-master/config/my.cnf "$DOCKER_FILE_PATH/mysql/config/mysql-master/my.cnf"
+cp config/my.cnf "$DOCKER_FILE_PATH/mysql/config/mysql-master/my.cnf"
 cp mysql-master/init-primary.sql "$DOCKER_FILE_PATH/mysql/config/mysql-master/init-primary.sql"
 cp mysql-slave1/config/my.cnf "$DOCKER_FILE_PATH/mysql/config/mysql-slave1/my.cnf"
 cp mysql-slave2/config/my.cnf "$DOCKER_FILE_PATH/mysql/config/mysql-slave2/my.cnf"
 
 # Docker
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 查看状态（等三个容器都 healthy）
-docker compose --env-file ../../.env.unix ps
+docker compose --env-file "$HOME/.docker-template/.env" ps
 
 # 看主库日志
-docker compose --env-file ../../.env.unix logs -f mysql-master
+docker compose --env-file "$HOME/.docker-template/.env" logs -f mysql-master
 
 # 停止（保留宿主机数据目录）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
-Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录 `.env.unix` 中设置该变量时会直接报错。修改仓库里的 `my.cnf` 或 `init-primary.sql` 不会自动同步到数据目录；需要重新复制并重启对应容器。
+Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在 `~/.docker-template/.env` 中设置该变量时会直接报错。修改仓库里的 `my.cnf` 或 `init-primary.sql` 不会自动同步到数据目录；需要重新复制并重启对应容器。
 
 **注意**：`init-primary.sql` 只在主库数据目录首次初始化时执行；已有数据目录不会重复执行。
 
@@ -110,12 +110,12 @@ docker exec -it mysql-slave1 mysql -uroot -prootpass
 
 ```bash
 cd database/mysql
-source ../../.env.unix
-docker compose --env-file ../../.env.unix stop
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" stop
 
 tar czf "mysql-$(date +%F).tar.gz" -C "$DOCKER_FILE_PATH" mysql
 
-docker compose --env-file ../../.env.unix start
+docker compose --env-file "$HOME/.docker-template/.env" start
 ```
 
 恢复时先 `down`，把 `mysql` 目录解压回 `$DOCKER_FILE_PATH/`，再 `up -d`。生产环境更推荐用 `mysqldump` 或 `xtrabackup` 做一致性备份；直接拷贝数据目录只适合停机备份。

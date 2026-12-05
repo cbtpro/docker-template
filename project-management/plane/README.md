@@ -39,16 +39,16 @@
 cd project-management/plane
 
 # Linux / macOS
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Windows
-docker compose --env-file ../../.env.win up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
-`DOCKER_FILE_PATH` 在根目录的 [`.env.unix`](../../.env.unix) / [`.env.win`](../../.env.win) 中定义。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
+`DOCKER_FILE_PATH` 在 `~/.docker-template/.env` 中定义。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
 
 镜像较多（后端镜像超过 1 GB），首次拉取需要几分钟。`migrator` 在启动后执行数据库迁移，完成后容器退出，`docker compose ps` 里显示 `Exited (0)` 属于正常情况。
 
@@ -120,13 +120,13 @@ docker pull quay.io/minio/minio:latest
 
 ```bash
 cd project-management/plane
-source ../../.env.unix
+source "$HOME/.docker-template/.env"
 
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 tar czf "plane-$(date +%F).tar.gz" \
   -C "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}" \
   plane_pgdata plane_redisdata plane_mqdata plane_uploads plane_proxy_config plane_proxy_data
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 恢复时先 `down`，把目录解压回 `DOCKER_FILE_PATH` 下，再 `up -d`。
@@ -136,11 +136,11 @@ docker compose --env-file ../../.env.unix up -d
 ## 常用运维
 
 ```bash
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f --tail=200 api
-docker compose --env-file ../../.env.unix logs -f migrator   # 迁移失败时先看这里
-docker compose --env-file ../../.env.unix restart api
-docker compose --env-file ../../.env.unix down   # 只删除容器和网络，不删除宿主机数据目录
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f --tail=200 api
+docker compose --env-file "$HOME/.docker-template/.env" logs -f migrator   # 迁移失败时先看这里
+docker compose --env-file "$HOME/.docker-template/.env" restart api
+docker compose --env-file "$HOME/.docker-template/.env" down   # 只删除容器和网络，不删除宿主机数据目录
 ```
 
 ## 升级
@@ -149,8 +149,8 @@ docker compose --env-file ../../.env.unix down   # 只删除容器和网络，�
 
 ```bash
 # 先按上一节做备份
-docker compose --env-file ../../.env.unix pull
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" pull
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 需要可复现环境时，把 `APP_RELEASE` 固定到具体版本号。跨大版本升级前先看官方升级说明，并提前备份。

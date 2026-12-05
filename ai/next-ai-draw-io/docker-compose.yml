@@ -1,0 +1,23 @@
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
+services:
+  next-ai-draw-io:
+    image: ghcr.io/dayuanjiang/next-ai-draw-io:${NEXT_AI_DRAW_IO_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NEXT_AI_DRAW_IO_PORT:-13000}:3000"
+    volumes:
+      - "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/next-ai-draw-io/cache:/app/.next/cache"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      AI_PROVIDER: ${NEXT_AI_DRAW_IO_PROVIDER:-openai}
+      AI_MODEL: ${NEXT_AI_DRAW_IO_MODEL:-gpt-4o}
+      # 显式发布服务端模型，让网页使用服务器配置的密钥。
+      AI_MODELS_CONFIG: >-
+        {"providers":[{"name":"Global","provider":"${NEXT_AI_DRAW_IO_PROVIDER:-openai}","models":["${NEXT_AI_DRAW_IO_MODEL:-gpt-4o}"],"default":true}]}
+      OPENAI_API_KEY: ${NEXT_AI_DRAW_IO_OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${NEXT_AI_DRAW_IO_OPENAI_BASE_URL:-https://api.openai.com/v1}
+      ANTHROPIC_API_KEY: ${NEXT_AI_DRAW_IO_ANTHROPIC_API_KEY:-}
+      GOOGLE_GENERATIVE_AI_API_KEY: ${NEXT_AI_DRAW_IO_GOOGLE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${NEXT_AI_DRAW_IO_DEEPSEEK_API_KEY:-}
+      OLLAMA_BASE_URL: ${NEXT_AI_DRAW_IO_OLLAMA_BASE_URL:-http://host.docker.internal:11434/api}
+      ACCESS_CODE_LIST: ${NEXT_AI_DRAW_IO_ACCESS_CODE_LIST:-}

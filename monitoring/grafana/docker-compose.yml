@@ -1,4 +1,4 @@
-# 启动：docker compose --env-file ../../.env.unix up -d
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
 services:
   grafana:
     image: grafana/grafana:latest

@@ -17,25 +17,25 @@ SonarQube Community Edition + PostgreSQL 14，用于代码质量与安全扫描�
 
 ```bash
 cd code-quality/sonnar
-source ../../.env.unix   # 仅供下面的 mkdir/chown 使用
+source "$HOME/.docker-template/.env"   # 仅供下面的 mkdir/chown 使用
 
 # Docker
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 查看状态
-docker compose --env-file ../../.env.unix ps
+docker compose --env-file "$HOME/.docker-template/.env" ps
 
 # 跟踪 SonarQube 日志（首次启动建议看）
-docker compose --env-file ../../.env.unix logs -f sonarqube
+docker compose --env-file "$HOME/.docker-template/.env" logs -f sonarqube
 
 # 停止（保留数据）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
-Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录 `.env.unix` 中设置该变量时会直接报错。首次启动前确保 `$DOCKER_FILE_PATH/sonnar` 可写；Linux 上如果权限报错，按容器用户调整目录属主（SonarQube 通常为 `1000`，PostgreSQL 为 `999`）：
+Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在 `~/.docker-template/.env` 中设置该变量时会直接报错。首次启动前确保 `$DOCKER_FILE_PATH/sonnar` 可写；Linux 上如果权限报错，按容器用户调整目录属主（SonarQube 通常为 `1000`，PostgreSQL 为 `999`）：
 
 ```bash
 mkdir -p "$DOCKER_FILE_PATH/sonnar"/{postgres_data,sonarqube_data,sonarqube_extensions,sonarqube_logs}
@@ -72,7 +72,7 @@ sudo sysctl --system
 
 ```bash
 cd code-quality/sonnar
-docker compose --env-file ../../.env.unix restart sonarqube
+docker compose --env-file "$HOME/.docker-template/.env" restart sonarqube
 ```
 
 ## 数据与备份
@@ -83,11 +83,11 @@ docker compose --env-file ../../.env.unix restart sonarqube
 
 ```bash
 cd code-quality/sonnar
-source ../../.env.unix
-docker compose --env-file ../../.env.unix down
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" down
 
 tar czf "sonarqube-$(date +%F).tar.gz" -C "$DOCKER_FILE_PATH" sonnar
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 恢复时先 `down`，把 `sonnar` 目录解压回 `$DOCKER_FILE_PATH/`，再 `up -d`。

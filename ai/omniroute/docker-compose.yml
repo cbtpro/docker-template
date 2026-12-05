@@ -1,4 +1,4 @@
-# 启动：docker compose --env-file ../../.env.unix up -d
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
 services:
   omniroute:
     image: diegosouzapw/omniroute:${OMNIROUTE_VERSION:-latest}
@@ -13,7 +13,7 @@ services:
 
     environment:
       TZ: ${TZ:-Asia/Shanghai}
-      INITIAL_PASSWORD: ${OMNIROUTE_INITIAL_PASSWORD:?set OMNIROUTE_INITIAL_PASSWORD in ../../.env.unix}
+      INITIAL_PASSWORD: ${OMNIROUTE_INITIAL_PASSWORD:?set OMNIROUTE_INITIAL_PASSWORD in ~/.docker-template/.env}
       OMNIROUTE_MEMORY_MB: ${OMNIROUTE_MEMORY_MB:-1024}
       # 公网 / 多人使用时建议设为 true
       REQUIRE_API_KEY: ${REQUIRE_API_KEY:-}
@@ -26,9 +26,4 @@ services:
       STORAGE_ENCRYPTION_KEY_VERSION: ${STORAGE_ENCRYPTION_KEY_VERSION:-v1}
 
     volumes:
-      - omniroute-data:/app/data
-
-volumes:
-  # 显式命名，便于从现有 docker run 容器迁移时复用同一个数据卷
-  omniroute-data:
-    name: omniroute-data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/omniroute/data:/app/data

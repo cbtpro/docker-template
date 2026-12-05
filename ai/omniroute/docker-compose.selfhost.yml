@@ -1,5 +1,5 @@
-# 启动：docker compose --env-file ../../.env.unix -f docker-compose.selfhost.yml up -d
-# 变量统一写在仓库根目录 .env.unix / .env.win，不再使用本目录 .env
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" -f docker-compose.selfhost.yml up -d
+# 变量统一写在仓库~/.docker-template/.env，不再使用本目录 .env
 services:
   # OmniRoute 的速率限制/缓存后端；不向宿主机发布端口
   redis:
@@ -7,7 +7,7 @@ services:
     container_name: omniroute-redis
     restart: unless-stopped
     volumes:
-      - omniroute-redis-data:/data
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/omniroute/redis:/data
     command: redis-server --save 60 1 --loglevel warning
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -40,8 +40,8 @@ services:
       - "${APP_BIND_HOST:-127.0.0.1}:${API_PORT:-20129}:${API_PORT:-20129}"
       - "${APP_BIND_HOST:-127.0.0.1}:${LIVE_WS_PORT:-20132}:${LIVE_WS_PORT:-20132}"
     volumes:
-      # 沿用单容器模板的 omniroute-data，已有数据无需迁移
-      - omniroute-data:/app/data
+      # 与单容器模板共用宿主机数据目录
+      - ${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}/omniroute/data:/app/data
     depends_on:
       redis:
         condition: service_healthy
@@ -51,9 +51,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-
-volumes:
-  omniroute-data:
-    name: omniroute-data
-  omniroute-redis-data:
-    name: omniroute-redis-data

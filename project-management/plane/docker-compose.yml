@@ -2,7 +2,7 @@
 # 配置来源：Plane 官方社区版部署文件
 # https://github.com/makeplane/plane/blob/master/deployments/cli/community/docker-compose.yml
 # 本仓库适配：宿主机端口 28082、数据目录使用 ${DOCKER_FILE_PATH}
-# 启动：docker compose --env-file ../../.env.unix up -d
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
 #
 # 原配置使用 makeplane/plane:latest，该镜像已在 Docker Hub 下线，镜像加速器会返回白名单/鉴权错误。
 

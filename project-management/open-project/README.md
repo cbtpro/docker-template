@@ -18,16 +18,16 @@
 cd project-management/open-project
 
 # Linux / macOS
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Windows
-docker compose --env-file ../../.env.win up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
-`DOCKER_FILE_PATH` 在根目录的 [`.env.unix`](../../.env.unix) / [`.env.win`](../../.env.win) 中定义，用于把数据放到宿主机指定目录；换机器时按 [`.env.template`](../../.env.template) 修改。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
+`DOCKER_FILE_PATH` 在 `~/.docker-template/.env` 中定义，用于把数据放到宿主机指定目录；换机器时按 [`.env.template`](../../.env.template) 修改。**必须带 `--env-file`**，否则 Compose 会因缺少 `DOCKER_FILE_PATH` 直接报错，不会把数据写到根目录。
 
 首次启动会初始化数据库，需要几分钟，可用 `docker compose logs -f openproject` 观察进度。
 
@@ -72,13 +72,13 @@ openssl rand -hex 64
 
 ```bash
 cd project-management/open-project
-source ../../.env.unix
+source "$HOME/.docker-template/.env"
 
-docker compose --env-file ../../.env.unix stop openproject
+docker compose --env-file "$HOME/.docker-template/.env" stop openproject
 tar czf "openproject-$(date +%F).tar.gz" \
   -C "${DOCKER_FILE_PATH:?DOCKER_FILE_PATH is not set}" \
   openproject_data openproject_pgdata
-docker compose --env-file ../../.env.unix start openproject
+docker compose --env-file "$HOME/.docker-template/.env" start openproject
 ```
 
 恢复时先 `stop`，把两个目录解压回 `DOCKER_FILE_PATH` 下，再 `up -d`。
@@ -92,18 +92,18 @@ sudo chown -R 1000:1000 "$DOCKER_FILE_PATH/openproject_data"
 ## 常用运维
 
 ```bash
-docker compose --env-file ../../.env.unix ps
-docker compose --env-file ../../.env.unix logs -f --tail=200 openproject
-docker compose --env-file ../../.env.unix restart openproject
-docker compose --env-file ../../.env.unix down   # 只删除容器和网络，不删除宿主机数据目录
+docker compose --env-file "$HOME/.docker-template/.env" ps
+docker compose --env-file "$HOME/.docker-template/.env" logs -f --tail=200 openproject
+docker compose --env-file "$HOME/.docker-template/.env" restart openproject
+docker compose --env-file "$HOME/.docker-template/.env" down   # 只删除容器和网络，不删除宿主机数据目录
 ```
 
 ## 升级
 
 ```bash
 # 先按上一节做冷备
-docker compose --env-file ../../.env.unix pull
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" pull
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 - `17` 是浮动 tag，会跟随 17.x 小版本更新（截至 2026-10 为 17.9.2）。需要可复现环境时固定为具体版本，例如 `openproject/openproject:17.9.2`。

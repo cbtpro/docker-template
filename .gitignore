@@ -6,7 +6,7 @@ ai/omniroute/data/
 
 .workbuddy/
 
-# 本地环境配置：由 .env.template 配合 scripts/generate-env.sh 生成，含随机密钥，不提交。
+# 全局环境配置生成到 ~/.docker-template/.env，含密钥，不提交。
 # 只提交 .env.template；各模块的示例配置（如 stirlingpdf/.env.window 的端口说明）保留在模板里。
 *.env.local
 *.env.window

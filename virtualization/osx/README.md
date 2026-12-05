@@ -26,25 +26,25 @@
 ```bash
 cd virtualization/osx
 
-# 首次启动需要构建镜像（变量统一从根目录 .env.unix 读取）
-docker compose --env-file ../../.env.unix up -d --build
+# 首次启动需要构建镜像（变量统一从~/.docker-template/.env 读取）
+docker compose --env-file "$HOME/.docker-template/.env" up -d --build
 
 # Podman
-podman compose --env-file ../../.env.unix up -d --build
+podman compose --env-file "$HOME/.docker-template/.env" up -d --build
 
 # 查看构建/启动日志
-docker compose --env-file ../../.env.unix logs -f
+docker compose --env-file "$HOME/.docker-template/.env" logs -f
 
 # 停止并删除容器（不删除已经安装的磁盘数据）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
 修改 `Dockerfile` 或 Compose 后重新构建：
 
 ```bash
 cd virtualization/osx
-docker compose --env-file ../../.env.unix build --no-cache
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" build --no-cache
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 ## 连接

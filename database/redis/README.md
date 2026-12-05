@@ -8,7 +8,7 @@
 
 ```bash
 cd database/redis
-source ../../.env.unix   # 仅供下面的 mkdir/cat 使用
+source "$HOME/.docker-template/.env"   # 仅供下面的 mkdir/cat 使用
 
 # 1. 创建 6 个节点的数据目录
 mkdir -p "$DOCKER_FILE_PATH/redis/cluster-data"/node-{1,2,3,4,5,6}
@@ -25,7 +25,7 @@ appendonly yes
 EOF
 ```
 
-然后设置密码：把根目录 `.env.unix` 中的 `REDIS_PASSWORD` 改成强密码（6 个节点 + `cluster-init` 共用同一个值）。未设置时 Compose 会退回 `your_strong_password_here`，只适合本地测试。例如用 `openssl rand -base64 24` 生成。
+然后设置密码：把`~/.docker-template/.env` 中的 `REDIS_PASSWORD` 改成强密码（6 个节点 + `cluster-init` 共用同一个值）。未设置时 Compose 会退回 `your_strong_password_here`，只适合本地测试。例如用 `openssl rand -base64 24` 生成。
 
 ## 启动
 
@@ -33,19 +33,19 @@ EOF
 cd database/redis
 
 # Docker
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 
 # Podman（本仓库约定优先使用 Podman）
-podman compose --env-file ../../.env.unix up -d
+podman compose --env-file "$HOME/.docker-template/.env" up -d
 
 # 查看容器状态
-docker compose --env-file ../../.env.unix ps
+docker compose --env-file "$HOME/.docker-template/.env" ps
 
 # 查看集群初始化结果
-docker compose --env-file ../../.env.unix logs -f cluster-init
+docker compose --env-file "$HOME/.docker-template/.env" logs -f cluster-init
 ```
 
-Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在根目录 `.env.unix` 中设置该变量时会直接报错；新开终端执行后续命令时同样带 `--env-file`。
+Compose 里的路径使用了 `${DOCKER_FILE_PATH:?…}`，未在 `~/.docker-template/.env` 中设置该变量时会直接报错；新开终端执行后续命令时同样带 `--env-file`。
 
 `cluster-init` 会等待 10 秒，然后执行 `redis-cli --cluster create`。日志出现类似下面的内容表示成功：
 
@@ -88,13 +88,13 @@ redis-cli -c -p 7001 -a '你的密码'
 cd database/redis
 
 # 查看某个节点日志
-docker compose --env-file ../../.env.unix logs -f redis-node-1
+docker compose --env-file "$HOME/.docker-template/.env" logs -f redis-node-1
 
 # 重启单个节点
-docker compose --env-file ../../.env.unix restart redis-node-1
+docker compose --env-file "$HOME/.docker-template/.env" restart redis-node-1
 
 # 停止全部节点（保留数据）
-docker compose --env-file ../../.env.unix down
+docker compose --env-file "$HOME/.docker-template/.env" down
 ```
 
 ## 数据与备份
@@ -103,10 +103,10 @@ docker compose --env-file ../../.env.unix down
 
 ```bash
 cd database/redis
-source ../../.env.unix
-docker compose --env-file ../../.env.unix down
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" down
 tar czf "redis-cluster-$(date +%F).tar.gz" -C "$DOCKER_FILE_PATH" redis
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 恢复时先 `down`，把 `redis` 目录解压回 `$DOCKER_FILE_PATH/`，再 `up -d`。
@@ -115,10 +115,10 @@ docker compose --env-file ../../.env.unix up -d
 
 ```bash
 cd database/redis
-source ../../.env.unix
-docker compose --env-file ../../.env.unix down
+source "$HOME/.docker-template/.env"
+docker compose --env-file "$HOME/.docker-template/.env" down
 rm -rf "$DOCKER_FILE_PATH/redis/cluster-data"/node-*
-docker compose --env-file ../../.env.unix up -d
+docker compose --env-file "$HOME/.docker-template/.env" up -d
 ```
 
 这会删除所有 Redis 数据，执行前确认不需要保留。

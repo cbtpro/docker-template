@@ -1,4 +1,4 @@
-# 启动：docker compose --env-file ../../.env.unix up -d
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
 # x-image-default: &mysql-image registry.cn-hangzhou.aliyuncs.com/useful-person/mysql:8.0
 x-image-default: &mysql-image mysql:8.0
 

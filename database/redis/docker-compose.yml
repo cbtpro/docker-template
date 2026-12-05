@@ -1,5 +1,5 @@
-# 启动：docker compose --env-file ../../.env.unix up -d
-# REDIS_PASSWORD 从根目录 .env.unix 读取；未设置时保留本地默认值
+# 启动：docker compose --env-file "$HOME/.docker-template/.env" up -d
+# REDIS_PASSWORD 从~/.docker-template/.env 读取；未设置时保留本地默认值
 services:
   redis-node-1:
     image: redis:7.2-alpine
